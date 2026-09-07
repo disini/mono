@@ -476,7 +476,8 @@ export function dragForWindowing(
   const center = (vol.calMax + vol.calMin) * 0.5
   if (!Number.isFinite(width) || !Number.isFinite(center)) return
 
-  const newWidth = Math.max(1, width + deltaX * widthStep)
+  const minWidth = Math.max(range * 0.001, Math.abs(center) * Number.EPSILON)
+  const newWidth = Math.max(minWidth, width + deltaX * widthStep)
   const newCenter = center - deltaY * centerStep
   const calMin = newCenter - newWidth * 0.5
   const calMax = newCenter + newWidth * 0.5

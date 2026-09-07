@@ -35,3 +35,10 @@ test('windowing skips unchanged and non-finite windows', () => {
   expect(emit).not.toHaveBeenCalled()
   expect(updateGLVolume).not.toHaveBeenCalled()
 })
+
+test('windowing allows subunit widths for fractional data', () => {
+  const { ctrl, volume, updateGLVolume } = controller(0.5, 0.1, 0.2)
+  dragForWindowing(ctrl, -20, 0)
+  expect(volume.calMax - volume.calMin).toBeCloseTo(0.05)
+  expect(updateGLVolume).toHaveBeenCalledTimes(1)
+})

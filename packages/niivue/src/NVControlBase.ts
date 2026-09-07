@@ -374,6 +374,7 @@ export default class NiiVue extends EventTarget {
   private _updating = false
   private _pendingUpdate = false
   private _pendingFullUpdate = false
+  private _pendingVolumeUpdate = false
   /** Volume ids with an in-flight deferred 4D reload (guards rapid ellipsis clicks
    *  from launching duplicate multi-GB re-fetches and racing rollbacks). */
   private _deferredReloads = new Set<string>()
@@ -2204,6 +2205,7 @@ export default class NiiVue extends EventTarget {
     if (this._updating) {
       this._pendingUpdate = true
       this._pendingFullUpdate ||= !skipMeshes
+      this._pendingVolumeUpdate = true
       return
     }
     this._updating = true
@@ -2218,6 +2220,7 @@ export default class NiiVue extends EventTarget {
         this._pendingUpdate = false
         const pendingSkipMeshes = !this._pendingFullUpdate
         this._pendingFullUpdate = false
+        this._pendingVolumeUpdate = false
         await this.updateGLVolume(pendingSkipMeshes)
       }
     }
@@ -2244,8 +2247,12 @@ export default class NiiVue extends EventTarget {
       this._updating = false
       if (this._pendingUpdate) {
         this._pendingUpdate = false
+        const pendingVolumeUpdate = this._pendingVolumeUpdate
+        const pendingSkipMeshes = !this._pendingFullUpdate
         this._pendingFullUpdate = false
-        await this.updateVolumeAffineOnly()
+        this._pendingVolumeUpdate = false
+        if (pendingVolumeUpdate) await this.updateGLVolume(pendingSkipMeshes)
+        else await this.updateVolumeAffineOnly()
       }
     }
   }
