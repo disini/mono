@@ -2311,7 +2311,6 @@ export function initInteraction(ctrl: NiiVue): void {
           break
         case DRAG_MODE.windowing:
           DragModes.dragForWindowing(ctrl, deltaX, deltaY)
-          ctrl.drawScene()
           break
         case DRAG_MODE.contrast:
         case DRAG_MODE.measurement:

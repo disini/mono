@@ -375,7 +375,7 @@ export default class NVGlview {
     // Mesh pipelines are statically defined
   }
 
-  async _updateBindings(): Promise<void> {
+  async _updateBindings(skipMeshes = false): Promise<void> {
     // try/finally so an early return or a thrown await never leaves isBusy stuck
     // true — the render loop skips while busy, so a stuck flag freezes drawing.
     this.isBusy = true
@@ -462,7 +462,7 @@ export default class NVGlview {
       } else {
         this.volumeRenderer.clearOverlay(gl)
       }
-      this._rebuildMeshResources()
+      if (!skipMeshes) this._rebuildMeshResources()
     } finally {
       this.isBusy = false
     }
@@ -494,8 +494,8 @@ export default class NVGlview {
     return this.volumeRenderer.updateAffineOverlay(gl, vols[0], overlay)
   }
 
-  updateBindGroups(): Promise<void> {
-    return this._updateBindings()
+  updateBindGroups(skipMeshes = false): Promise<void> {
+    return this._updateBindings(skipMeshes)
   }
 
   render(): void {

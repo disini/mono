@@ -606,7 +606,7 @@ export default class NVView {
     return true
   }
 
-  async updateBindGroups(): Promise<void> {
+  async updateBindGroups(skipMeshes = false): Promise<void> {
     // try/finally so an early return (no device / no mesh layout) or a thrown
     // await never leaves isBusy stuck true — the render loop skips while busy, so a
     // stuck flag would permanently freeze drawing (e.g. after a failed deferred
@@ -707,6 +707,7 @@ export default class NVView {
           this.sampler,
         )
       }
+      if (skipMeshes) return
       const meshes = this.model.getMeshes() as NVMesh[]
       const availableShaders = this.getAvailableShaders()
       if (!this.meshBindGroupLayout) return

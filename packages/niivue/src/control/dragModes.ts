@@ -3,6 +3,7 @@ import {
   emitPan2DChange,
   emitScaleMultiplierChange,
 } from '@/control/cameraEvents'
+import { log } from '@/logger'
 import * as NVTransforms from '@/math/NVTransforms'
 import { DRAG_MODE, SLICE_TYPE } from '@/NVConstants'
 import type NiiVue from '@/NVControlBase'
@@ -467,23 +468,29 @@ export function dragForWindowing(
   if (!vol) return
 
   const range = vol.robustMax - vol.robustMin
+  if (!Number.isFinite(range) || range <= 0) return
   const widthStep = range * 0.005
   const centerStep = range * 0.005
 
   const width = vol.calMax - vol.calMin
   const center = (vol.calMax + vol.calMin) * 0.5
+  if (!Number.isFinite(width) || !Number.isFinite(center)) return
 
   const newWidth = Math.max(1, width + deltaX * widthStep)
   const newCenter = center - deltaY * centerStep
+  const calMin = newCenter - newWidth * 0.5
+  const calMax = newCenter + newWidth * 0.5
+  if (!Number.isFinite(calMin) || !Number.isFinite(calMax)) return
+  if (calMin === vol.calMin && calMax === vol.calMax) return
 
-  vol.calMin = newCenter - newWidth * 0.5
-  vol.calMax = newCenter + newWidth * 0.5
+  vol.calMin = calMin
+  vol.calMax = calMax
   ctrl.emit('volumeUpdated', {
     volumeIndex: 0,
     volume: vol,
     changes: { calMin: vol.calMin, calMax: vol.calMax },
   })
-  ctrl.updateGLVolume()
+  ctrl.updateGLVolume(true).catch((error) => log.error('windowing update failed', error))
 }
 
 /** Helper: pick mm coordinates at a canvas pixel position using cached slice tiles. */

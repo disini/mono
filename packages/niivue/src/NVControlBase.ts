@@ -185,7 +185,7 @@ type ViewBackend = {
   init: () => Promise<void>
   resize: () => void
   render: () => void
-  updateBindGroups: () => Promise<void>
+  updateBindGroups: (skipMeshes?: boolean) => Promise<void>
   updateAffineOverlays?: () => Promise<boolean>
   setCoarseFloor?: (coarseVol: NVImage | null) => Promise<void>
   swapChunkedVolumePlan?: (vol: NVImage, plan: ChunkPlan) => Promise<void>
@@ -373,6 +373,7 @@ export default class NiiVue extends EventTarget {
   _eventListeners: Record<string, EventHandler | null>
   private _updating = false
   private _pendingUpdate = false
+  private _pendingFullUpdate = false
   /** Volume ids with an in-flight deferred 4D reload (guards rapid ellipsis clicks
    *  from launching duplicate multi-GB re-fetches and racing rollbacks). */
   private _deferredReloads = new Set<string>()
@@ -2199,22 +2200,25 @@ export default class NiiVue extends EventTarget {
     return this
   }
 
-  async updateGLVolume() {
+  async updateGLVolume(skipMeshes = false) {
     if (this._updating) {
       this._pendingUpdate = true
+      this._pendingFullUpdate ||= !skipMeshes
       return
     }
     this._updating = true
     try {
       this._computeModulationData()
       if (!this.view) return
-      await this.view.updateBindGroups()
+      await this.view.updateBindGroups(skipMeshes)
       this.drawScene()
     } finally {
       this._updating = false
       if (this._pendingUpdate) {
         this._pendingUpdate = false
-        await this.updateGLVolume()
+        const pendingSkipMeshes = !this._pendingFullUpdate
+        this._pendingFullUpdate = false
+        await this.updateGLVolume(pendingSkipMeshes)
       }
     }
   }
@@ -2222,6 +2226,7 @@ export default class NiiVue extends EventTarget {
   private async updateVolumeAffineOnly(): Promise<void> {
     if (this._updating) {
       this._pendingUpdate = true
+      this._pendingFullUpdate = true
       return
     }
     this._updating = true
@@ -2239,6 +2244,7 @@ export default class NiiVue extends EventTarget {
       this._updating = false
       if (this._pendingUpdate) {
         this._pendingUpdate = false
+        this._pendingFullUpdate = false
         await this.updateVolumeAffineOnly()
       }
     }
